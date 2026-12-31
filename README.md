@@ -31,7 +31,7 @@ price. The paper test keeps using the original Elo.
 
 ```bash
 python fetch_results.py      # schedule and scores since 2018-19 (fixturedownload.com)
-python fetch_polymarket.py   # price 1h before each closed Polymarket game (~20 min)
+python fetch_polymarket.py   # price 1h before recent closed Polymarket games
 python model.py --fit        # fit Elo on 2019-2024 ONLY (optional: params are committed)
 python evaluate.py           # model vs market -> reports/relatorio.md
 python paper_collect.py      # paper capture of upcoming games (run hourly)
@@ -53,9 +53,11 @@ On Windows, `run_paper.cmd` is meant for Task Scheduler. It uses the Python in t
 | `paper_collect.py` | Appends the prediction plus the order book's bid/ask to `data/paper_log.csv`, and calls `injuries.py` |
 | `injuries.py` | Stores only the changes in ESPN's injury list in `data/injuries_log.csv` |
 | `estudos/` | Theories tested with pre-registration (`moneyball.py` also needs `numpy`, `pandas`, `pyarrow` and `scikit-learn`) |
+| `sombra_moneyball.py` | Records the player-priced formula next to the Elo without touching the paper test; with no arguments it prints the score (needs `numpy`, `pandas` and `pyarrow`) |
 | `PROTOCOLO.md` | Rules of the paper test, fixed before it started |
 
-Data files (`data/*.csv`) are not committed. The scripts download everything again.
+Data files (`data/*.csv`) are not committed. The scripts download them again, except
+old Polymarket prices (see Limitations).
 
 Docs and code comments are mostly in Portuguese. Issues and PRs in English are welcome.
 
@@ -70,6 +72,9 @@ Docs and code comments are mostly in Portuguese. Issues and PRs in English are w
 
 ## Limitations
 
+- Polymarket retired its old price history in December 2026. The new one only keeps
+  fine-grained prices for about the last two months, so a fresh clone cannot rebuild
+  the 2025-26 backtest. Prices already saved in `data/market.csv` are never dropped.
 - Regular season only: playoffs and play-in are missing.
 - The historical price is near the middle of the book, not the ask. The backtest adds
   half a cent on top. The paper test uses the real ask.

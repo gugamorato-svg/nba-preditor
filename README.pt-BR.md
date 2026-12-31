@@ -31,7 +31,7 @@ papel continua com o Elo original.
 
 ```powershell
 python fetch_results.py      # calendário e placares desde 2018-19 (fixturedownload.com)
-python fetch_polymarket.py   # preço 1h antes de cada jogo encerrado na Polymarket (~20 min)
+python fetch_polymarket.py   # preço 1h antes dos jogos recentes já encerrados na Polymarket
 python model.py --fit        # ajusta o Elo SÓ em 2019-2024 (opcional: já vem salvo)
 python evaluate.py           # modelo x mercado -> reports/relatorio.md
 python paper_collect.py      # captura em papel dos próximos jogos (rodar de hora em hora)
@@ -53,9 +53,11 @@ da variável `NBA_PYTHON`, se existir.
 | `paper_collect.py` | Acrescenta previsão + bid/ask do livro em `data/paper_log.csv` e chama `injuries.py` |
 | `injuries.py` | Guarda em `data/injuries_log.csv` só as mudanças na lista de lesões da ESPN |
 | `estudos/` | Teorias testadas com pré-registro (`moneyball.py` também precisa de `numpy`, `pandas`, `pyarrow` e `scikit-learn`) |
+| `sombra_moneyball.py` | Grava a fórmula com preço de jogadores ao lado do Elo, sem mexer no teste em papel; sem argumentos, mostra o placar (precisa de `numpy`, `pandas` e `pyarrow`) |
 | `PROTOCOLO.md` | Regras do teste em papel, fixadas antes de começar |
 
-Os dados (`data/*.csv`) não ficam no repositório: os scripts baixam tudo de novo.
+Os dados (`data/*.csv`) não ficam no repositório: os scripts baixam de novo, menos os
+preços antigos da Polymarket (veja Limitações).
 
 ## Cuidados
 
@@ -68,6 +70,10 @@ Os dados (`data/*.csv`) não ficam no repositório: os scripts baixam tudo de no
 
 ## Limitações
 
+- A Polymarket aposentou o histórico de preço antigo em dezembro de 2026. O novo só
+  guarda preço fino dos últimos dois meses, mais ou menos, então um clone novo não
+  consegue refazer o backtest de 2025-26. Preço já salvo em `data/market.csv` nunca é
+  apagado.
 - Só temporada regular: playoffs e play-in ficam de fora.
 - O preço histórico fica perto do meio do livro, não é o ask. O backtest cobra
   0,5 centavo a mais, e o teste em papel usa o ask de verdade.

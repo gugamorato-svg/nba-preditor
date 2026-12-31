@@ -2,8 +2,13 @@
 
 1. Lista os eventos de jogo da série NBA (gamma-api, só leitura, sem chave).
 2. Pega o mercado moneyline e o token do MANDANTE.
-3. Lê o histórico de preço (clob prices-history) e guarda o último preço
-   registrado pelo menos LEAD_MINUTES antes do início.
+3. Pergunta ao histórico de preço da Polymarket qual era o preço LEAD_MINUTES
+   antes do início e guarda, se ele não for velho demais.
+
+Alcance: o histórico antigo (clob) foi aposentado em dez/2026. O novo só guarda
+preço fino dos últimos ~2 meses; antes disso sobra um ponto de 8 h ou mais antes
+do jogo, que é descartado. Por isso preço já salvo em data/market.csv nunca é
+apagado por uma execução nova.
 
 Esse preço é o do histórico (perto do meio do livro), não o ask: o ROI em
 evaluate.py cobra taxa de taker e uma derrapagem por cima para compensar.
@@ -20,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from nba_common import (CACHE, MARKET_CSV, NICKNAME_TO_TEAM, cached_json, http_get_json,
-                        index_by_pair, match_game, parse_utc, read_games)
+                        index_by_pair, match_game, parse_utc, price_history, read_csv, read_games)
 
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
@@ -76,13 +81,8 @@ def price_before(token, start, lead_minutes=LEAD_MINUTES):
     start_ts = int(start.timestamp())
     end_ts = start_ts - lead_minutes * 60
 
-    def fetch():
-        url = (f"{CLOB}/prices-history?market={token}&startTs={end_ts - MAX_STALE_MINUTES * 60}"
-               f"&endTs={end_ts}&fidelity=5")
-        return http_get_json(url, pause=0.15).get("history", [])
-
-    history = cached_json(os.path.join("prices", f"{token}_{end_ts}.json"), fetch)
-    points = [p for p in history if p["t"] <= end_ts]
+    history = cached_json(os.path.join("prices", f"{token}_{end_ts}.json"), lambda: price_history(token, as_of=end_ts))
+    points = [p for p in history if end_ts - MAX_STALE_MINUTES * 60 <= p["t"] <= end_ts]
     if not points:
         return None
     last = max(points, key=lambda p: p["t"])
@@ -134,6 +134,12 @@ def build_rows(events, games, workers=4):
     return rows, skipped
 
 
+def keep_saved(rows, path=MARKET_CSV):
+    """Junta com o que já estava salvo: linha nova ganha, linha antiga sem substituta fica."""
+    saved = {r["slug"]: r for r in read_csv(path)} if os.path.exists(path) else {}
+    return sorted({**saved, **{r["slug"]: r for r in rows}}.values(), key=lambda r: (r["start_utc"], r["slug"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="relistar os eventos encerrados")
@@ -142,6 +148,7 @@ def main():
     events = cached_json("pm_events_closed.json", list_game_events, refresh=args.refresh)
     print(f"{len(events)} eventos de jogo encerrados")
     rows, skipped = build_rows(events, games)
+    rows = keep_saved(rows)
     with open(MARKET_CSV, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=MARKET_COLUMNS)
         writer.writeheader()

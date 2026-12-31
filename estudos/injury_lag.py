@@ -3,7 +3,7 @@
 Para cada NOTÍCIA de lesão (jogador que passa a "Out" na lista da ESPN), acha o próximo jogo do
 time machucado em data/paper_log.csv e mede o preço DO TIME MACHUCADO em volta de `espn_utc`:
 
-  principal  histórico minuto a minuto da Polymarket (clob prices-history, fidelity=1):
+  principal  histórico minuto a minuto da Polymarket (de 5 em 5 min em mercado mais antigo):
              preço 60 min antes, na hora da notícia e 60 min depois (ou até o jogo começar)
   conferência  as capturas de hora em hora do paper_log (antes / depois / 3 h antes)
 
@@ -20,14 +20,15 @@ import csv
 import os
 import statistics
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from evaluate import bootstrap_ci, mean  # noqa: E402
-from fetch_polymarket import CLOB, GAMMA, moneyline_info  # noqa: E402
+from fetch_polymarket import GAMMA, moneyline_info  # noqa: E402
 from injuries import INJURIES_CSV  # noqa: E402
-from nba_common import NICKNAME_TO_TEAM, PAPER_CSV, TEAMS, cached_json, http_get_json, parse_utc  # noqa: E402
+from nba_common import NICKNAME_TO_TEAM, PAPER_CSV, TEAMS, cached_json, http_get_json, parse_utc, price_history  # noqa: E402
 
 WINDOW_MIN = 60          # minutos antes e depois da notícia
 CLUSTER_MIN = 60         # notícias do mesmo jogo/time dentro disso viram um caso
@@ -135,8 +136,8 @@ def minute_prices(token, news_t, start):
     end = int(min(news_t + timedelta(minutes=WINDOW_MIN), start).timestamp())
 
     def fetch():
-        url = f"{CLOB}/prices-history?market={token}&startTs={begin}&endTs={end}&fidelity=1"
-        return http_get_json(url, pause=0.15).get("history", [])
+        return (price_history(token, start=begin, end=end + 1, bucket_seconds=60)
+                or price_history(token, start=begin, end=end + 1, bucket_seconds=300))
     return sorted(cached_json(os.path.join("injury_lag", f"{token}_{begin}_{end}.json"), fetch),
                   key=lambda p: p["t"])
 
@@ -186,8 +187,8 @@ def main():
         paper_rows = list(csv.DictReader(handle))
 
     cases, skipped = build_cases(injury_rows, paper_rows)
-    for case in cases:
-        add_minute_prices(case)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(add_minute_prices, cases))
     events = len(news_events(injury_rows))
     print(f"notícias de lesão (viraram Out): {events} -> {len(cases)} casos (mesmo jogo/time em {CLUSTER_MIN} min = 1 caso) "
           f"| descartadas: {skipped}")

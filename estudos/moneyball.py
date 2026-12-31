@@ -14,7 +14,6 @@ from collections import defaultdict, deque
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -77,11 +76,11 @@ def load_boxes():
     return d.sort_values(["t", "game_id"])
 
 
-def load_injuries():
+def load_injuries(first=2019):
     """(time, data do jogo) -> lista de (horário ET, nome, status) em ordem de horário."""
     frames = [pd.read_parquet(os.path.join(FOLDER, f"injury_{y}.parquet"),
                               columns=["report_datetime", "game_date", "team", "report_player_name", "current_status"])
-              for y in range(2019, 2028)]
+              for y in range(first, 2028)]
     d = pd.concat(frames, ignore_index=True).dropna(subset=["report_player_name", "current_status", "team"])
     names = {n: norm_name(n) for n in d.report_player_name.unique()}
     d["name"] = d.report_player_name.map(names)
@@ -130,7 +129,8 @@ def team_value(rows):
     return value / 48, float(minutes @ np.array([r[2] for r in rows])) / 48
 
 
-def player_features(games, boxes, reports):
+def player_features(games, boxes, reports, wanted=None):
+    """Features de elenco por jogo. `wanted` limita os jogos calculados (a sombra ao vivo só quer os próximos)."""
     by_game = {gid: g for gid, g in boxes.groupby("game_id", sort=False)}
     first = boxes.drop_duplicates("game_id")
     pairs = index_by_pair(games)
@@ -197,7 +197,7 @@ def player_features(games, boxes, reports):
         day = game_day(start)
         flush(day)
         game = future if gid is None else targets.get(gid)
-        if game is not None and all(count[t] >= 5 for t in (game["home"], game["away"])):
+        if game is not None and (wanted is None or game["game_id"] in wanted) and all(count[t] >= 5 for t in (game["home"], game["away"])):
             h, a = side(game["home"], start), side(game["away"], start)
             out[game["game_id"]] = {"player": h[0] - a[0], "player_inj": h[2] - a[2], "pm_inj": h[3] - a[3],
                                     "lost": h[4] - a[4]}
@@ -239,8 +239,12 @@ def ridge_ratings(games):
 
 def build_table():
     games = read_games()
-    boxes = load_boxes()
-    players = player_features(games, boxes, load_injuries())
+    t = feature_table(games, player_features(games, load_boxes(), load_injuries()))
+    return t.dropna(subset=["y"]).reset_index(drop=True)
+
+
+def feature_table(games, players):
+    """Uma linha por jogo com features de elenco; `y` fica vazio nos jogos ainda não disputados."""
     ridge = ridge_ratings(games)
     params = load_params()
     elo = {g["game_id"]: p for g, p in walk_forward(games, params)[0]}
@@ -250,10 +254,11 @@ def build_table():
         day = game_day(g["start_utc"])
         flags = {t: float(t in last and (day - last[t]).days == 1) for t in (g["home"], g["away"])}
         last[g["home"]] = last[g["away"]] = day
-        if g["home_pts"] is None or g["game_id"] not in players or g["game_id"] not in ridge:
+        if g["game_id"] not in players or g["game_id"] not in ridge:
             continue
         p = no_b2b[g["game_id"]]
-        rows.append({"game_id": g["game_id"], "season": g["season"], "y": float(g["home_pts"] > g["away_pts"]),
+        rows.append({"game_id": g["game_id"], "season": g["season"],
+                     "y": np.nan if g["home_pts"] is None else float(g["home_pts"] > g["away_pts"]),
                      "p_elo": elo[g["game_id"]], "z_elo": np.log(p / (1 - p)), "ridge": ridge[g["game_id"]],
                      "b2b_h": flags[g["home"]], "b2b_a": flags[g["away"]], **players[g["game_id"]]})
     t = pd.DataFrame(rows)
@@ -275,6 +280,7 @@ VARIANTS = {
 
 
 def predict_walk_forward(t, columns):
+    from sklearn.linear_model import LogisticRegression  # só o treino precisa do scikit-learn
     p = np.full(len(t), np.nan)
     last = None
     for season in range(FIRST_TEST, int(t.season.max()) + 1):
@@ -315,6 +321,7 @@ def market_prices():
 
 
 def main():
+    from sklearn.linear_model import LogisticRegression
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baixar", action="store_true")
     download(parser.parse_args().baixar)

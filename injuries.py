@@ -12,13 +12,15 @@ agora não volta.
 Uso:  python injuries.py   (também roda dentro de paper_collect.py)
 """
 import csv
+import json
 import os
 from datetime import datetime, timezone
 
-from nba_common import DATA, http_get_json
+from nba_common import CACHE, DATA, http_get_json
 
 INJURIES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
 INJURIES_CSV = os.path.join(DATA, "injuries_log.csv")
+CURRENT_JSON = os.path.join(CACHE, "espn_injuries_now.json")
 INJURY_COLUMNS = ["captured_utc", "espn_utc", "team", "player", "status", "comment"]
 
 
@@ -63,6 +65,9 @@ def append_new(rows, now, path=INJURIES_CSV):
 def capture(now=None):
     now = now or datetime.now(timezone.utc)
     rows = parse_injuries(http_get_json(INJURIES_URL))
+    os.makedirs(os.path.dirname(CURRENT_JSON), exist_ok=True)
+    with open(CURRENT_JSON, "w", encoding="utf-8") as handle:  # a lista inteira de agora, para sombra_moneyball.py
+        json.dump({"captured_utc": now.isoformat(timespec="seconds"), "rows": rows}, handle)
     return len(rows), append_new(rows, now)
 
 

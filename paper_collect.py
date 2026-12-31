@@ -92,6 +92,11 @@ def main():
         print(f"lesões (ESPN): {total} na lista, {new} novas ou alteradas em data/injuries_log.csv")
     except Exception as error:  # a captura de preço não pode cair por causa da ESPN
         print(f"AVISO: não consegui ler as lesões da ESPN: {error}")
+    try:
+        import sombra_moneyball  # precisa de numpy e pandas; sem eles, só a sombra fica de fora
+        print(sombra_moneyball.capture(rows))
+    except Exception as error:  # a sombra nunca derruba nem altera a captura principal
+        print(f"AVISO: sombra moneyball não gravou: {type(error).__name__}: {error}")
     for r in rows:
         print(f"  {r['start_utc'][:16]}  {r['away']} @ {r['home']}: modelo {float(r['p_model']):.1%} "
               f"mandante, mercado {r['mid_home'] or '?'} (ask {r['ask_home'] or '?'})")

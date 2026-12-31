@@ -1,0 +1,67 @@
+{
+  "columns": [
+    "z_elo",
+    "ridge",
+    "player",
+    "inj_effect",
+    "b2b_h",
+    "b2b_a"
+  ],
+  "mean": [
+    0.23071473,
+    -0.00855981,
+    -0.04476503,
+    0.03360743,
+    0.17303006,
+    0.18250745
+  ],
+  "std": [
+    0.87565802,
+    5.91348722,
+    5.50696605,
+    1.85753455,
+    0.37832448,
+    0.3863145
+  ],
+  "coef": [
+    -0.06280268,
+    0.6979331,
+    0.42333611,
+    0.25754565,
+    -0.14076538,
+    0.08010173
+  ],
+  "intercept": 0.23180711,
+  "train_seasons": [
+    2023,
+    2024,
+    2025
+  ],
+  "n_train": 3693,
+  "regras": {
+    "meia_vida_jogos": 40.0,
+    "previo_min": 400.0,
+    "reposicao": -2.5,
+    "teto_min": 40.0,
+    "chance": {
+      "Out": 0.0,
+      "Doubtful": 0.05,
+      "Questionable": 0.5,
+      "Probable": 0.9,
+      "Available": 0.9
+    },
+    "espn": {
+      "Out": "Out",
+      "Suspension": "Out",
+      "Doubtful": "Doubtful",
+      "Questionable": "Questionable",
+      "Day-To-Day": "Questionable",
+      "Probable": "Probable"
+    },
+    "ridge": [
+      60.0,
+      7.7
+    ]
+  },
+  "version": "f897d71971"
+}

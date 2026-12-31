@@ -24,7 +24,7 @@ andado **antes**?
   nos dois lados.
 
 **Medida principal (por minuto):** histórico de preço da Polymarket (`prices-history`,
-`fidelity=1`) nos 60 min antes e nos 60 min depois da notícia, cortado no início do jogo.
+ponto a ponto) nos 60 min antes e nos 60 min depois da notícia, cortado no início do jogo.
 
 - antes = preço na notícia − preço 60 min antes
 - depois = preço 60 min depois − preço na notícia
@@ -73,6 +73,18 @@ precisaria ser mais rápida que a ESPN, e isso é jogo de latência, não de mod
 - `espn_utc` é a hora da atualização na ESPN, não a da primeira notícia pública.
 - O histórico por minuto é o preço médio da Polymarket, não o ask.
 - Não separa a importância do jogador (titular × reserva).
+
+### Replicação (31/12/2026)
+
+Mesmas regras, só com notícias de 27/11 em diante, que não existiam no resultado acima: **294 casos**.
+
+| Janela | Média | IC95 |
+|---|---|---|
+| 60 min **antes** da notícia | **−0,9c** | [−1,3c; −0,5c] |
+| 60 min **depois** da notícia | −0,1c | [−0,3c; +0,1c] |
+
+O veredito se repete, com efeito menor que o da primeira amostra. A fonte do preço mudou: a Polymarket aposentou o
+histórico antigo, e o novo traz pontos de 1 min ou, em mercado mais antigo, de 5 min.
 
 Reproduzir: `python estudos/injury_lag.py` (requer `data/paper_log.csv` e
 `data/injuries_log.csv` do coletor em papel; o histórico por minuto fica em cache em

@@ -96,6 +96,20 @@ def http_get_json(url, pause=0.25):
     return json.loads(http_get(url, pause=pause))
 
 
+PRICE_HISTORY = "https://data-api.polymarket.com/v2/prices-history"
+
+
+def price_history(token, **query):
+    """[{t, p}] do histórico de preço da Polymarket, do mais velho para o mais novo.
+
+    Em mercado resolvido a API acrescenta o RESULTADO (0 ou 1) como último ponto, com horário dentro da janela pedida.
+    Usar esse ponto é ler o futuro. Preço negociado nunca é exatamente 0 nem 1, então ele sai aqui.
+    """
+    url = f"{PRICE_HISTORY}?token_id={token}&" + "&".join(f"{k}={v}" for k, v in query.items())
+    points = http_get_json(url, pause=0.15).get("data", [])
+    return [{"t": x["timestamp"], "p": x["price"]} for x in points if 0 < x["price"] < 1]
+
+
 def cached_json(name, fetch, refresh=False):
     """Lê data/cache/<name> se existir; senão chama fetch() e grava."""
     path = os.path.join(CACHE, name)

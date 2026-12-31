@@ -21,6 +21,12 @@ O mercado ganha. Nos 1.463 jogos da temporada regular com preço da Polymarket
 Detalhes em [`reports/relatorio.md`](reports/relatorio.md). Teorias testadas
 ficam em [`estudos/`](estudos/). A do jetlag, por exemplo, não passou.
 
+Precificar os jogadores pelo box score e descontar o relatório oficial de lesões
+([`estudos/moneyball.md`](estudos/moneyball.md)) ganha deste Elo: log loss de 0,6047
+contra 0,6165 em 6.642 jogos, melhor nas seis temporadas. Ainda perde da Polymarket
+(0,590 contra 0,577 em 1.686 jogos) e recebe peso zero ao lado do preço. O teste em
+papel continua com o Elo original.
+
 ## Como usar
 
 ```powershell
@@ -46,7 +52,7 @@ da variável `NBA_PYTHON`, se existir.
 | `evaluate.py` | Log loss, Brier, calibração e ROI simulado com taxa de taker e IC95 por bootstrap |
 | `paper_collect.py` | Acrescenta previsão + bid/ask do livro em `data/paper_log.csv` e chama `injuries.py` |
 | `injuries.py` | Guarda em `data/injuries_log.csv` só as mudanças na lista de lesões da ESPN |
-| `estudos/` | Teorias testadas com pré-registro |
+| `estudos/` | Teorias testadas com pré-registro (`moneyball.py` também precisa de `numpy`, `pandas`, `pyarrow` e `scikit-learn`) |
 | `PROTOCOLO.md` | Regras do teste em papel, fixadas antes de começar |
 
 Os dados (`data/*.csv`) não ficam no repositório: os scripts baixam tudo de novo.

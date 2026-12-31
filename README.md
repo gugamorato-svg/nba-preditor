@@ -21,6 +21,12 @@ The market wins. On the 1,463 regular-season games with a Polymarket price
 Details are in [`reports/relatorio.md`](reports/relatorio.md). Tested theories live
 in [`estudos/`](estudos/). The jetlag theory, for example, did not pass.
 
+Pricing players from their box scores and discounting the official injury report
+([`estudos/moneyball.md`](estudos/moneyball.md)) does beat this Elo: log loss 0.6047
+against 0.6165 over 6,642 games, better in all six seasons. It still loses to
+Polymarket (0.590 against 0.577 on 1,686 games) and gets zero weight next to the
+price. The paper test keeps using the original Elo.
+
 ## Usage
 
 ```bash
@@ -46,7 +52,7 @@ On Windows, `run_paper.cmd` is meant for Task Scheduler. It uses the Python in t
 | `evaluate.py` | Log loss, Brier, calibration and simulated ROI with taker fee and bootstrap 95% CIs |
 | `paper_collect.py` | Appends the prediction plus the order book's bid/ask to `data/paper_log.csv`, and calls `injuries.py` |
 | `injuries.py` | Stores only the changes in ESPN's injury list in `data/injuries_log.csv` |
-| `estudos/` | Theories tested with pre-registration |
+| `estudos/` | Theories tested with pre-registration (`moneyball.py` also needs `numpy`, `pandas`, `pyarrow` and `scikit-learn`) |
 | `PROTOCOLO.md` | Rules of the paper test, fixed before it started |
 
 Data files (`data/*.csv`) are not committed. The scripts download everything again.
